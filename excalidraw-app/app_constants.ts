@@ -56,8 +56,8 @@ export const COOKIES = {
   AUTH_STATE_COOKIE: "excplus-auth",
 } as const;
 
-/** REST API for saving/loading drawings */
-export const SAVE_TO_BACKEND_API_BASE = "https://endpointwxcel.vercel.app";
+/** Same-origin proxy to backend (avoids CORS). Rewritten in Vercel; proxied in Vite dev. */
+export const SAVE_TO_BACKEND_API_BASE = "/api/backend";
 
 export const isExcalidrawPlusSignedUser = document.cookie.includes(
   COOKIES.AUTH_STATE_COOKIE,

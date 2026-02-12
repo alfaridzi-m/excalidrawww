@@ -2,5 +2,11 @@
   "buildCommand": "yarn build",
   "outputDirectory": "excalidraw-app/build",
   "installCommand": "yarn install",
-  "framework": null
+  "framework": null,
+  "rewrites": [
+    {
+      "source": "/api/backend/:path*",
+      "destination": "https://endpointwxcel.vercel.app/:path*"
+    }
+  ]
 }

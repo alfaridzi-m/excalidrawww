@@ -3,14 +3,21 @@ import React, { useState } from "react";
 
 export const BackendSaveLoadButtons = ({
   onSave,
+  onSaveClick,
   onLoadClick,
 }: {
   onSave?: () => Promise<void>;
+  /** When set, Save button opens the save dialog instead of saving directly */
+  onSaveClick?: () => void;
   onLoadClick?: () => void;
 }) => {
   const [saving, setSaving] = useState(false);
 
   const handleSave = async () => {
+    if (onSaveClick) {
+      onSaveClick();
+      return;
+    }
     if (!onSave || saving) {
       return;
     }
@@ -22,7 +29,7 @@ export const BackendSaveLoadButtons = ({
     }
   };
 
-  if (!onSave && !onLoadClick) {
+  if (!onSave && !onSaveClick && !onLoadClick) {
     return null;
   }
 
@@ -31,15 +38,15 @@ export const BackendSaveLoadButtons = ({
       className="excalidraw-ui-top-right"
       style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
     >
-      {onSave && (
+      {(onSave || onSaveClick) && (
         <Button
           type="button"
           onSelect={handleSave}
-          disabled={saving}
+          disabled={saving && !onSaveClick}
           title="Save to backend"
           className="backend-save-load-button"
         >
-          {saving ? "Saving…" : "Save"}
+          {saving && !onSaveClick ? "Saving…" : "Save"}
         </Button>
       )}
       {onLoadClick && (

@@ -144,6 +144,7 @@ import "./index.scss";
 import { AppSidebar } from "./components/AppSidebar";
 import { BackendSaveLoadButtons } from "./components/BackendSaveLoadButtons";
 import { LoadFromBackendDialog } from "./components/LoadFromBackendDialog";
+import { SaveToBackendDialog } from "./components/SaveToBackendDialog";
 
 import type { CollabAPI } from "./collab/Collab";
 
@@ -371,6 +372,7 @@ const initializeScene = async (opts: {
 const ExcalidrawWrapper = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [loadDialogOpen, setLoadDialogOpen] = useState(false);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const isCollabDisabled = isRunningInIframe();
 
   const { editorTheme, appTheme, setAppTheme } = useHandleAppTheme();
@@ -882,42 +884,7 @@ const ExcalidrawWrapper = () => {
         renderTopRightUI={() =>
           excalidrawAPI ? (
             <BackendSaveLoadButtons
-              onSave={async () => {
-                try {
-                  const elements =
-                    excalidrawAPI.getSceneElementsIncludingDeleted();
-                  const appState = excalidrawAPI.getAppState();
-                  const files = excalidrawAPI.getFiles();
-                  const serialized = serializeAsJSON(
-                    elements,
-                    appState,
-                    files,
-                    "database",
-                  );
-                  const res = await fetch(
-                    `${SAVE_TO_BACKEND_API_BASE}/objects`,
-                    {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                      },
-                      body: serialized,
-                    },
-                  );
-                  if (!res.ok) {
-                    const err = await res.text();
-                    throw new Error(err || `Save failed: ${res.status}`);
-                  }
-                  excalidrawAPI.setToast({
-                    message: "Saved to backend",
-                  });
-                } catch (err: any) {
-                  excalidrawAPI.setToast({
-                    message: err?.message || "Failed to save",
-                  });
-                  throw err;
-                }
-              }}
+              onSaveClick={() => setSaveDialogOpen(true)}
               onLoadClick={() => setLoadDialogOpen(true)}
             />
           ) : null
@@ -962,6 +929,48 @@ const ExcalidrawWrapper = () => {
           )}
         </OverwriteConfirmDialog>
         <AppFooter onChange={() => excalidrawAPI?.refresh()} />
+        {saveDialogOpen && excalidrawAPI && (
+          <SaveToBackendDialog
+            onCloseRequest={() => setSaveDialogOpen(false)}
+            onSave={async (projectName) => {
+              try {
+                const elements =
+                  excalidrawAPI.getSceneElementsIncludingDeleted();
+                const appState = excalidrawAPI.getAppState();
+                const files = excalidrawAPI.getFiles();
+                const serialized = serializeAsJSON(
+                  elements,
+                  appState,
+                  files,
+                  "database",
+                );
+                const body = JSON.stringify({
+                  ...JSON.parse(serialized),
+                  name: projectName,
+                });
+                const res = await fetch(`${SAVE_TO_BACKEND_API_BASE}/objects`, {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                  },
+                  body,
+                });
+                if (!res.ok) {
+                  const err = await res.text();
+                  throw new Error(err || `Save failed: ${res.status}`);
+                }
+                excalidrawAPI.setToast({
+                  message: "Saved to backend",
+                });
+              } catch (err: any) {
+                excalidrawAPI.setToast({
+                  message: err?.message || "Failed to save",
+                });
+                throw err;
+              }
+            }}
+          />
+        )}
         {loadDialogOpen && excalidrawAPI && (
           <LoadFromBackendDialog
             onCloseRequest={() => setLoadDialogOpen(false)}

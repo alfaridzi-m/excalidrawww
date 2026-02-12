@@ -1,10 +1,8 @@
 import {
   Excalidraw,
-  LiveCollaborationTrigger,
   TTDDialogTrigger,
   CaptureUpdateAction,
   reconcileElements,
-  useEditorInterface,
 } from "@excalidraw/excalidraw";
 import { trackEvent } from "@excalidraw/excalidraw/analytics";
 import { getDefaultAppState } from "@excalidraw/excalidraw/appState";
@@ -130,7 +128,6 @@ import {
 } from "./data/LocalData";
 import { isBrowserStorageStateNewer } from "./data/tabSync";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
-import CollabError, { collabErrorIndicatorAtom } from "./collab/CollabError";
 import { useHandleAppTheme } from "./useHandleAppTheme";
 import { getPreferredLanguage } from "./app-language/language-detector";
 import { useAppLangCode } from "./app-language/language-state";
@@ -144,8 +141,8 @@ import { ExcalidrawPlusIframeExport } from "./ExcalidrawPlusIframeExport";
 
 import "./index.scss";
 
-import { ExcalidrawPlusPromoBanner } from "./components/ExcalidrawPlusPromoBanner";
 import { AppSidebar } from "./components/AppSidebar";
+import { BackendSaveLoadButtons } from "./components/BackendSaveLoadButtons";
 import { LoadFromBackendDialog } from "./components/LoadFromBackendDialog";
 
 import type { CollabAPI } from "./collab/Collab";
@@ -380,8 +377,6 @@ const ExcalidrawWrapper = () => {
 
   const [langCode, setLangCode] = useAppLangCode();
 
-  const editorInterface = useEditorInterface();
-
   // initial state
   // ---------------------------------------------------------------------------
 
@@ -411,8 +406,6 @@ const ExcalidrawWrapper = () => {
   const [isCollaborating] = useAtomWithInitialValue(isCollaboratingAtom, () => {
     return isCollaborationLink(window.location.href);
   });
-  const collabError = useAtomValue(collabErrorIndicatorAtom);
-
   useHandleLibrary({
     excalidrawAPI,
     adapter: LibraryIndexedDBAdapter,
@@ -886,30 +879,49 @@ const ExcalidrawWrapper = () => {
         handleKeyboardGlobally={true}
         autoFocus={true}
         theme={editorTheme}
-        renderTopRightUI={(isMobile) => {
-          if (isMobile || !collabAPI || isCollabDisabled) {
-            return null;
-          }
-
-          return (
-            <div className="excalidraw-ui-top-right">
-              {excalidrawAPI?.getEditorInterface().formFactor === "desktop" && (
-                <ExcalidrawPlusPromoBanner
-                  isSignedIn={isExcalidrawPlusSignedUser}
-                />
-              )}
-
-              {collabError.message && <CollabError collabError={collabError} />}
-              <LiveCollaborationTrigger
-                isCollaborating={isCollaborating}
-                onSelect={() =>
-                  setShareDialogState({ isOpen: true, type: "share" })
+        renderTopRightUI={() =>
+          excalidrawAPI ? (
+            <BackendSaveLoadButtons
+              onSave={async () => {
+                try {
+                  const elements =
+                    excalidrawAPI.getSceneElementsIncludingDeleted();
+                  const appState = excalidrawAPI.getAppState();
+                  const files = excalidrawAPI.getFiles();
+                  const serialized = serializeAsJSON(
+                    elements,
+                    appState,
+                    files,
+                    "database",
+                  );
+                  const res = await fetch(
+                    `${SAVE_TO_BACKEND_API_BASE}/objects`,
+                    {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                      },
+                      body: serialized,
+                    },
+                  );
+                  if (!res.ok) {
+                    const err = await res.text();
+                    throw new Error(err || `Save failed: ${res.status}`);
+                  }
+                  excalidrawAPI.setToast({
+                    message: "Saved to backend",
+                  });
+                } catch (err: any) {
+                  excalidrawAPI.setToast({
+                    message: err?.message || "Failed to save",
+                  });
+                  throw err;
                 }
-                editorInterface={editorInterface}
-              />
-            </div>
-          );
-        }}
+              }}
+              onLoadClick={() => setLoadDialogOpen(true)}
+            />
+          ) : null
+        }
         onLinkOpen={(element, event) => {
           if (element.link && isElementLink(element.link)) {
             event.preventDefault();
@@ -949,52 +961,7 @@ const ExcalidrawWrapper = () => {
             </OverwriteConfirmDialog.Action>
           )}
         </OverwriteConfirmDialog>
-        <AppFooter
-          onChange={() => excalidrawAPI?.refresh()}
-          onLoadClick={
-            excalidrawAPI ? () => setLoadDialogOpen(true) : undefined
-          }
-          onSave={
-            excalidrawAPI
-              ? async () => {
-                  try {
-                    const elements =
-                      excalidrawAPI.getSceneElementsIncludingDeleted();
-                    const appState = excalidrawAPI.getAppState();
-                    const files = excalidrawAPI.getFiles();
-                    const serialized = serializeAsJSON(
-                      elements,
-                      appState,
-                      files,
-                      "database",
-                    );
-                    const res = await fetch(
-                      `${SAVE_TO_BACKEND_API_BASE}/objects`,
-                      {
-                        method: "POST",
-                        headers: {
-                          "Content-Type": "application/json",
-                        },
-                        body: serialized,
-                      },
-                    );
-                    if (!res.ok) {
-                      const err = await res.text();
-                      throw new Error(err || `Save failed: ${res.status}`);
-                    }
-                    excalidrawAPI.setToast({
-                      message: "Saved to backend",
-                    });
-                  } catch (err: any) {
-                    excalidrawAPI.setToast({
-                      message: err?.message || "Failed to save",
-                    });
-                    throw err;
-                  }
-                }
-              : undefined
-          }
-        />
+        <AppFooter onChange={() => excalidrawAPI?.refresh()} />
         {loadDialogOpen && excalidrawAPI && (
           <LoadFromBackendDialog
             onCloseRequest={() => setLoadDialogOpen(false)}

@@ -32,7 +32,9 @@ export const LoadFromBackendDialog = ({
         if (cancelled) {
           return;
         }
-        const items = Array.isArray(data) ? data : data?.items ?? data?.data ?? [];
+        const items = Array.isArray(data)
+          ? data
+          : data?.items ?? data?.data ?? [];
         setList(
           items.map((item: any) => ({
             id: item.id,

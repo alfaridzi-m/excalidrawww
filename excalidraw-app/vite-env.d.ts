@@ -8,6 +8,9 @@ interface ImportMetaEnv {
   VITE_APP_BACKEND_V2_GET_URL: string;
   VITE_APP_BACKEND_V2_POST_URL: string;
 
+  /** Override for Save/Load API base (e.g. mockapi.io). If set, used as-is (no proxy). */
+  VITE_APP_SAVE_LOAD_API_BASE?: string;
+
   // collaboration WebSocket server (https: string
   VITE_APP_WS_SERVER_URL: string;
 

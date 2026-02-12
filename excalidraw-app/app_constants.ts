@@ -56,8 +56,16 @@ export const COOKIES = {
   AUTH_STATE_COOKIE: "excplus-auth",
 } as const;
 
-/** Same-origin proxy to backend (avoids CORS). Rewritten in Vercel; proxied in Vite dev. */
-export const SAVE_TO_BACKEND_API_BASE = "/api/backend";
+/**
+ * Save/Load drawings API base URL.
+ * - Unset: use same-origin proxy "/api/backend" (Vercel rewrite / Vite proxy to endpointwxcel.vercel.app).
+ * - Set (e.g. mockapi.io): use directly; must support CORS for your app origin.
+ */
+export const SAVE_TO_BACKEND_API_BASE =
+  typeof import.meta !== "undefined" &&
+  import.meta.env?.VITE_APP_SAVE_LOAD_API_BASE
+    ? import.meta.env.VITE_APP_SAVE_LOAD_API_BASE.replace(/\/$/, "")
+    : "/api/backend";
 
 export const isExcalidrawPlusSignedUser = document.cookie.includes(
   COOKIES.AUTH_STATE_COOKIE,

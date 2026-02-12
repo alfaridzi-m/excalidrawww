@@ -56,6 +56,9 @@ export const COOKIES = {
   AUTH_STATE_COOKIE: "excplus-auth",
 } as const;
 
+/** REST API for saving/loading drawings */
+export const SAVE_TO_BACKEND_API_BASE = "https://endpointwxcel.vercel.app";
+
 export const isExcalidrawPlusSignedUser = document.cookie.includes(
   COOKIES.AUTH_STATE_COOKIE,
 );

@@ -56,6 +56,7 @@ import {
 import { newElementWith } from "@excalidraw/element";
 import { isInitializedImageElement } from "@excalidraw/element";
 import clsx from "clsx";
+import { serializeAsJSON } from "@excalidraw/excalidraw/data/json";
 import {
   parseLibraryTokensFromUrl,
   useHandleLibrary,
@@ -89,6 +90,7 @@ import {
 import {
   FIREBASE_STORAGE_PREFIXES,
   isExcalidrawPlusSignedUser,
+  SAVE_TO_BACKEND_API_BASE,
   STORAGE_KEYS,
   SYNC_BROWSER_TABS_TIMEOUT,
 } from "./app_constants";
@@ -144,6 +146,7 @@ import "./index.scss";
 
 import { ExcalidrawPlusPromoBanner } from "./components/ExcalidrawPlusPromoBanner";
 import { AppSidebar } from "./components/AppSidebar";
+import { LoadFromBackendDialog } from "./components/LoadFromBackendDialog";
 
 import type { CollabAPI } from "./collab/Collab";
 
@@ -370,6 +373,7 @@ const initializeScene = async (opts: {
 
 const ExcalidrawWrapper = () => {
   const [errorMessage, setErrorMessage] = useState("");
+  const [loadDialogOpen, setLoadDialogOpen] = useState(false);
   const isCollabDisabled = isRunningInIframe();
 
   const { editorTheme, appTheme, setAppTheme } = useHandleAppTheme();
@@ -945,7 +949,68 @@ const ExcalidrawWrapper = () => {
             </OverwriteConfirmDialog.Action>
           )}
         </OverwriteConfirmDialog>
-        <AppFooter onChange={() => excalidrawAPI?.refresh()} />
+        <AppFooter
+          onChange={() => excalidrawAPI?.refresh()}
+          onLoadClick={
+            excalidrawAPI ? () => setLoadDialogOpen(true) : undefined
+          }
+          onSave={
+            excalidrawAPI
+              ? async () => {
+                  try {
+                    const elements =
+                      excalidrawAPI.getSceneElementsIncludingDeleted();
+                    const appState = excalidrawAPI.getAppState();
+                    const files = excalidrawAPI.getFiles();
+                    const serialized = serializeAsJSON(
+                      elements,
+                      appState,
+                      files,
+                      "database",
+                    );
+                    const res = await fetch(
+                      `${SAVE_TO_BACKEND_API_BASE}/objects`,
+                      {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                        },
+                        body: serialized,
+                      },
+                    );
+                    if (!res.ok) {
+                      const err = await res.text();
+                      throw new Error(err || `Save failed: ${res.status}`);
+                    }
+                    excalidrawAPI.setToast({
+                      message: "Saved to backend",
+                    });
+                  } catch (err: any) {
+                    excalidrawAPI.setToast({
+                      message: err?.message || "Failed to save",
+                    });
+                    throw err;
+                  }
+                }
+              : undefined
+          }
+        />
+        {loadDialogOpen && excalidrawAPI && (
+          <LoadFromBackendDialog
+            onCloseRequest={() => setLoadDialogOpen(false)}
+            onLoad={({ elements, appState }) => {
+              excalidrawAPI.updateScene({
+                elements: restoreElements(elements, null, {
+                  repairBindings: true,
+                  deleteInvisibleElements: true,
+                }),
+                appState: restoreAppState(appState, null),
+                captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+              });
+              excalidrawAPI.setToast({ message: "Loaded from backend" });
+            }}
+          />
+        )}
         {excalidrawAPI && <AIComponents excalidrawAPI={excalidrawAPI} />}
 
         <TTDDialogTrigger />

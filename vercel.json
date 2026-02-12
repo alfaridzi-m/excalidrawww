@@ -1,0 +1,6 @@
+{
+  "buildCommand": "yarn build",
+  "outputDirectory": "excalidraw-app/build",
+  "installCommand": "yarn install",
+  "framework": null
+}

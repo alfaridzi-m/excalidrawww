@@ -1,5 +1,36 @@
-import { Button } from "@excalidraw/excalidraw/components/Button";
 import React, { useState } from "react";
+
+const SaveIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+    <polyline points="17 21 17 13 7 13 7 21" />
+    <polyline points="7 3 7 8 15 8" />
+  </svg>
+);
+
+const FolderIcon = () => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+  </svg>
+);
 
 export const BackendSaveLoadButtons = ({
   onSave,
@@ -36,28 +67,30 @@ export const BackendSaveLoadButtons = ({
   return (
     <div
       className="excalidraw-ui-top-right"
-      style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
+      style={{ display: "flex", gap: "0.4rem", alignItems: "center" }}
     >
       {(onSave || onSaveClick) && (
-        <Button
+        <button
           type="button"
-          onSelect={handleSave}
+          onClick={handleSave}
           disabled={saving && !onSaveClick}
-          title="Save to backend"
-          className="backend-save-load-button"
+          title="Save project"
+          className="backend-action-btn"
         >
-          {saving && !onSaveClick ? "Saving…" : "Save"}
-        </Button>
+          <SaveIcon />
+          <span>{saving && !onSaveClick ? "Saving…" : "Save"}</span>
+        </button>
       )}
       {onLoadClick && (
-        <Button
+        <button
           type="button"
-          onSelect={onLoadClick}
-          title="Load from backend"
-          className="backend-save-load-button"
+          onClick={onLoadClick}
+          title="Load project"
+          className="backend-action-btn"
         >
-          Load
-        </Button>
+          <FolderIcon />
+          <span>Load</span>
+        </button>
       )}
     </div>
   );

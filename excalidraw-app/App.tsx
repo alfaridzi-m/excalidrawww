@@ -897,9 +897,6 @@ const ExcalidrawWrapper = () => {
         }}
       >
         <AppMainMenu
-          onCollabDialogOpen={onCollabDialogOpen}
-          isCollaborating={isCollaborating}
-          isCollabEnabled={!isCollabDisabled}
           theme={appTheme}
           setTheme={(theme) => setAppTheme(theme)}
           refresh={() => forceRefresh((prev) => !prev)}
@@ -932,42 +929,65 @@ const ExcalidrawWrapper = () => {
         {saveDialogOpen && excalidrawAPI && (
           <SaveToBackendDialog
             onCloseRequest={() => setSaveDialogOpen(false)}
-            onSave={async (projectName) => {
-              try {
-                const elements =
-                  excalidrawAPI.getSceneElementsIncludingDeleted();
-                const appState = excalidrawAPI.getAppState();
-                const files = excalidrawAPI.getFiles();
-                const serialized = serializeAsJSON(
-                  elements,
-                  appState,
-                  files,
-                  "database",
-                );
-                const body = JSON.stringify({
-                  ...JSON.parse(serialized),
-                  name: projectName,
-                });
-                const res = await fetch(`${SAVE_TO_BACKEND_API_BASE}/objects`, {
-                  method: "POST",
+            onSaveNew={async (projectName) => {
+              const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
+              const appState = excalidrawAPI.getAppState();
+              const files = excalidrawAPI.getFiles();
+              const serialized = serializeAsJSON(
+                elements,
+                appState,
+                files,
+                "database",
+              );
+              const body = JSON.stringify({
+                ...JSON.parse(serialized),
+                name: projectName,
+              });
+              const res = await fetch(`${SAVE_TO_BACKEND_API_BASE}/objects`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body,
+              });
+              if (!res.ok) {
+                const err = await res.text();
+                throw new Error(err || `Save failed: ${res.status}`);
+              }
+              excalidrawAPI.setToast({
+                message: "Saved to backend",
+              });
+            }}
+            onSaveExisting={async (id) => {
+              const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
+              const appState = excalidrawAPI.getAppState();
+              const files = excalidrawAPI.getFiles();
+              const serialized = serializeAsJSON(
+                elements,
+                appState,
+                files,
+                "database",
+              );
+              const body = JSON.stringify({
+                ...JSON.parse(serialized),
+              });
+              const res = await fetch(
+                `${SAVE_TO_BACKEND_API_BASE}/objects/${id}`,
+                {
+                  method: "PUT",
                   headers: {
                     "Content-Type": "application/json",
                   },
                   body,
-                });
-                if (!res.ok) {
-                  const err = await res.text();
-                  throw new Error(err || `Save failed: ${res.status}`);
-                }
-                excalidrawAPI.setToast({
-                  message: "Saved to backend",
-                });
-              } catch (err: any) {
-                excalidrawAPI.setToast({
-                  message: err?.message || "Failed to save",
-                });
-                throw err;
+                },
+              );
+              if (!res.ok) {
+                const err = await res.text();
+                throw new Error(err || `Save failed: ${res.status}`);
               }
+              excalidrawAPI.setToast({
+                message: "Updated on backend",
+              });
             }}
           />
         )}
